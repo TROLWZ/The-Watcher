@@ -42,6 +42,16 @@ sealed partial class Panel : Window {
         WindowStyle=WindowStyle.None;
         WindowChrome.SetWindowChrome(this,new WindowChrome{CaptionHeight=0,ResizeBorderThickness=new Thickness(6),GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0)});
         WindowStartupLocation=WindowStartupLocation.CenterScreen;UseLayoutRounding=true;
+        SnapsToDevicePixels=true;
+        TextOptions.SetTextRenderingMode(this,TextRenderingMode.Grayscale);
+        TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
+        // Keep the control surface independent of GPU compositing during a resize.
+        // The eye and its preview still use the selected Direct3D renderer.
+        SourceInitialized+=(o,e)=>{
+            var source=PresentationSource.FromVisual(this) as HwndSource;
+            if(source?.CompositionTarget!=null)
+                source.CompositionTarget.RenderMode=RenderMode.SoftwareOnly;
+        };
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Style.xaml"))
             Resources=(ResourceDictionary)XamlReader.Load(stream);
         Deactivated+=(o,e)=>{if(capture>=0)Rebuild();};
@@ -65,7 +75,8 @@ sealed partial class Panel : Window {
     }
     void Scale(){
         if(root==null)return;
-        double scale=Math.Min(S.P("Zoom"),Math.Min((ActualWidth>0?ActualWidth:Width)/840,(ActualHeight>0?ActualHeight:Height)/603));
+        double scale=Math.Min(S.N("Zoom")/100.0,Math.Min((ActualWidth>0?ActualWidth:Width)/840,(ActualHeight>0?ActualHeight:Height)/603));
+        if(root.LayoutTransform is ScaleTransform previous && previous.ScaleX==scale)return;
         root.LayoutTransform=new ScaleTransform(scale,scale);
     }
     static TextBlock Text(string text,double size=14,Brush color=null)=>new TextBlock{
@@ -79,7 +90,7 @@ sealed partial class Panel : Window {
         Grid.SetColumn(child,col);Grid.SetRow(child,row);g.Children.Add(child);
     }
     static Border Box(UIElement child,Thickness edges,Brush background=null) =>
-        new Border{Child=child,BorderBrush=rule,BorderThickness=edges,Background=background??bg};
+        new Border{Child=child,BorderBrush=rule,BorderThickness=edges,Background=background??bg,SnapsToDevicePixels=true};
     static Button Btn(string label,Action click,bool primary=false) {
         var b=new Button{Content=label,MinHeight=30};
         if(primary){b.Background=wine;b.BorderBrush=Brush("#733039");}

@@ -10,7 +10,7 @@ using Timer=System.Windows.Forms.Timer;
 
 [assembly:System.Reflection.AssemblyTitle("THE WATCHER — ENTITY 01")]
 [assembly:System.Reflection.AssemblyProduct("THE WATCHER")]
-[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.1.0")]
 namespace Watcher {
 static class Program {
     [STAThread] static void Main(string[] args) {

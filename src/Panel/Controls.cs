@@ -45,8 +45,11 @@ sealed partial class Panel {
         var slider=new Slider{Minimum=def.Min,Maximum=def.Max,Value=S.N(def.Id),TickFrequency=1,SmallChange=1,LargeChange=5};
         slider.ValueChanged+=(o,e)=>{
             int n=(int)Math.Round(slider.Value);field.Text=n.ToString();app.Change(def.Id,n);
-            if(def.Id=="Zoom") Scale();
+            if(def.Id=="Zoom"&&!slider.IsMouseCaptureWithin) Scale();
         };
+        // Moving the track underneath the captured thumb feeds layout changes
+        // back into the drag. Keep the readout live and resize once on release.
+        if(def.Id=="Zoom")slider.LostMouseCapture+=(o,e)=>Scale();
         slider.MouseDoubleClick+=(o,e)=>slider.Value=def.Default;
         Add(row,slider);Add(row,field,1);
         Row(def.Id,def.Caption,row);

@@ -48,6 +48,28 @@ class Integration {
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(img));
         using(var file=File.Create("obj/"+name+".png"))encoder.Save(file);
     }
+    static void CheckZoom(Session app) {
+        app.OpenPanel();
+        app.Panel.SelectTab(4);Pump(350);
+        var row=Tree(app.Panel).OfType<System.Windows.Controls.Grid>().Single(g=>g.Uid=="Zoom");
+        var zoom=Tree(row).OfType<System.Windows.Controls.Slider>().Single();
+        var before=app.S.Values.Where(p=>p.Key!="Zoom").ToArray();
+        foreach(int n in new[]{100,75,93,107,125,145,100}) {
+            zoom.Value=n;Pump(110);
+            Snapshot(app.Panel,"zoom"+n);
+            Check(app.S.N("Zoom")==n && before.All(p=>Equals(app.S.Values[p.Key],p.Value)),"zoom "+n+" only");
+            using(var b=new Bitmap("obj/zoom"+n+".png")) {
+                var colors=new System.Collections.Generic.Dictionary<int,int>();
+                for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++) {
+                    int c=b.GetPixel(x,y).ToArgb()&0xffffff;
+                    int count;colors.TryGetValue(c,out count);colors[c]=count+1;
+                }
+                Console.WriteLine(string.Join(" ",colors.OrderByDescending(p=>p.Value).Take(8).Select(p=>p.Key.ToString("X6")+"="+p.Value)));
+                foreach(int rgb in new[]{0x0C0C0E,0x111113,0x141416,0x291419,0x2E2C2F,0xD2CFCE,0x700D18})
+                    if(!colors.ContainsKey(rgb)||colors[rgb]<50)throw new Exception("Missing panel color "+rgb.ToString("X6"));
+            }
+        }
+    }
     [STAThread] static int Main(string[] args) {
         try {
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
@@ -84,6 +106,7 @@ class Integration {
             var run=new Settings();run.Values["Intro"]=false;
             Settings.Write(Path.Combine(dir,"settings.json"),run.Values);
             using(var app=new Session(dir)) {
+                if(args.Contains("zoom")) {CheckZoom(app);return 0;}
                 app.Start(false);app.Eye.Show();Pump(300);
                 var display=Monitors.Pick(app.S,true);
                 Console.WriteLine("Bounds "+app.Eye.Bounds+" expected "+display.Bounds+"  "+app.Metrics());
