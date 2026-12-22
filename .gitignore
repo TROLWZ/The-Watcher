@@ -1,0 +1,7 @@
+obj/
+release/
+*.zip
+*.user
+.vs/
+TheWatcher-Portable-x64/
+data/
